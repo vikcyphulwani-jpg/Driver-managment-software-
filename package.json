@@ -1,0 +1,26 @@
+{
+  "name": "mahadev-travels",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Installable driver desk for Mahadev Travels",
+  "scripts": {
+    "dev": "next dev --port 5173",
+    "build": "next build",
+    "start": "next start",
+    "lint": "oxlint"
+  },
+  "dependencies": {
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.120.1",
+    "next": "16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "oxlint": "^1.97.0",
+    "typescript": "~7.0.2"
+  }
+}

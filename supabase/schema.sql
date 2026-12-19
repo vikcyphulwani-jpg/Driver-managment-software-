@@ -1,0 +1,9 @@
+-- Mahadev Travels
+-- Paste these files into the Supabase SQL Editor one at a time, in this order:
+--
+-- 1. supabase/sql/01_is_admin.sql
+-- 2. supabase/sql/02_drivers.sql
+-- 3. supabase/sql/03_trips.sql
+-- 4. supabase/sql/04_expenses.sql
+--
+-- Each file is complete for that step. Run one, wait for Success, then run the next.
