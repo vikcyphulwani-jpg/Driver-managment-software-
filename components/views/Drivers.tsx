@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { createDriverAccount, resetDriverPassword } from '@/lib/accounts'
+import { resetDriverPassword } from '@/lib/accounts'
 import { blankDriver, validateDriver } from '@/lib/model'
 import { useLedger } from '@/lib/store'
 import type { Driver } from '@/lib/types'
@@ -141,7 +141,7 @@ function DriverForm({
   onSave: (driver: Driver) => Promise<void>
   onDelete: (id: string) => Promise<void>
 }) {
-  const { ledger, refresh } = useLedger()
+  const { ledger, addDriver } = useLedger()
   const [driver, setDriver] = useState(initial)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState('')
@@ -162,8 +162,7 @@ function DriverForm({
     setFormError('')
     try {
       if (isNew) {
-        const created = await createDriverAccount({ name: next.name, contactNumber: next.contactNumber })
-        await refresh()
+        const created = await addDriver({ name: next.name, contactNumber: next.contactNumber })
         setCredentials(created)
       } else {
         await onSave(next)

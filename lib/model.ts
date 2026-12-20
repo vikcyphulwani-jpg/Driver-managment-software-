@@ -7,8 +7,36 @@ export function seedLedger(): Ledger {
   return { drivers: [], trips: [], expenses: [] }
 }
 
+type LedgerIndex = {
+  drivers: Map<string, Driver>
+  trips: Map<string, Trip>
+  expensesByTrip: Map<string, Expense[]>
+}
+
+const ledgerIndexes = new WeakMap<Ledger, LedgerIndex>()
+
+function indexLedger(ledger: Ledger) {
+  const cached = ledgerIndexes.get(ledger)
+  if (cached) return cached
+  const drivers = new Map(ledger.drivers.map((driver) => [driver.id, driver]))
+  const trips = new Map(ledger.trips.map((trip) => [trip.id, trip]))
+  const expensesByTrip = new Map<string, Expense[]>()
+  for (const expense of ledger.expenses) {
+    const list = expensesByTrip.get(expense.tripId) ?? []
+    list.push(expense)
+    expensesByTrip.set(expense.tripId, list)
+  }
+  const next = { drivers, trips, expensesByTrip }
+  ledgerIndexes.set(ledger, next)
+  return next
+}
+
 export function driverName(ledger: Ledger, id: string) {
-  return ledger.drivers.find((driver) => driver.id === id)?.name ?? 'Removed driver'
+  return indexLedger(ledger).drivers.get(id)?.name ?? 'Removed driver'
+}
+
+export function tripById(ledger: Ledger, id: string) {
+  return indexLedger(ledger).trips.get(id)
 }
 
 export function blankDriver(): Driver {
@@ -62,7 +90,7 @@ export function validateExpense(expense: Expense) {
 }
 
 export function tripExpenses(ledger: Ledger, tripId: string) {
-  return ledger.expenses.filter((expense) => expense.tripId === tripId)
+  return indexLedger(ledger).expensesByTrip.get(tripId) ?? []
 }
 
 export function tripExpenseTotal(ledger: Ledger, tripId: string) {

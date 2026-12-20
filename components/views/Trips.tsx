@@ -8,6 +8,7 @@ import {
   blankTrip,
   driverName,
   totalsFor,
+  tripById,
   tripExpenseTotal,
   tripExpenses,
   tripSavings,
@@ -235,7 +236,7 @@ export function Trips({
                       </thead>
                       <tbody>
                         {expenses.map((expense) => {
-                          const trip = ledger.trips.find((item) => item.id === expense.tripId)
+                          const trip = tripById(ledger, expense.tripId)
                           return (
                             <tr key={expense.id}>
                               <td>{trip ? formatDay(trip.date) : '—'}</td>
@@ -260,7 +261,7 @@ export function Trips({
                   </div>
                   <div className="stack-list mobile-only">
                     {expenses.map((expense) => {
-                      const trip = ledger.trips.find((item) => item.id === expense.tripId)
+                      const trip = tripById(ledger, expense.tripId)
                       return (
                         <button
                           key={expense.id}

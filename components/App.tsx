@@ -9,7 +9,7 @@ import { InstallButton, useInstall } from '@/components/install'
 import type { Role } from '@/lib/auth'
 import { LedgerProvider } from '@/lib/store'
 import { createClient } from '@/lib/supabase/client'
-import type { View } from '@/lib/types'
+import type { Ledger, View } from '@/lib/types'
 
 const adminNav: { id: View; label: string }[] = [
   { id: 'dashboard', label: 'Dashboard' },
@@ -19,9 +19,9 @@ const adminNav: { id: View; label: string }[] = [
 
 const driverNav: { id: View; label: string }[] = [{ id: 'trips', label: 'My trips' }]
 
-export function App({ role }: { role: Role }) {
+export function App({ role, initialLedger }: { role: Role; initialLedger: Ledger }) {
   return (
-    <LedgerProvider>
+    <LedgerProvider initialLedger={initialLedger}>
       <Shell role={role} />
     </LedgerProvider>
   )
@@ -111,9 +111,19 @@ function Shell({ role }: { role: Role }) {
       </aside>
 
       <main className="main">
-        {role === 'admin' && view === 'dashboard' ? <Dashboard onRecord={openRecord} /> : null}
-        {view === 'trips' ? <Trips role={role} startNew={recordTrip} onCloseNew={closeRecord} /> : null}
-        {role === 'admin' && view === 'drivers' ? <Drivers /> : null}
+        {role === 'admin' ? (
+          <div hidden={view !== 'dashboard'}>
+            <Dashboard onRecord={openRecord} />
+          </div>
+        ) : null}
+        <div hidden={view !== 'trips'}>
+          <Trips role={role} startNew={recordTrip} onCloseNew={closeRecord} />
+        </div>
+        {role === 'admin' ? (
+          <div hidden={view !== 'drivers'}>
+            <Drivers />
+          </div>
+        ) : null}
       </main>
 
       <nav className="tabbar" aria-label="Sections">

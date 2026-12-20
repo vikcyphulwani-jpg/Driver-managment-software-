@@ -73,7 +73,13 @@ export async function createDriverAccount(input: { name: string; contactNumber: 
   })
   if (updated.error) throw new Error(updated.error.message)
 
-  return { login, password }
+  return {
+    id: String(inserted.data.id),
+    name,
+    contactNumber,
+    login,
+    password,
+  }
 }
 
 export async function updateDriverAccount(input: { id: string; name: string; contactNumber: string }) {
@@ -102,6 +108,7 @@ export async function updateDriverAccount(input: { id: string; name: string; con
     .update({ name, contact_number: contactNumber, login })
     .eq('id', input.id)
   if (saved.error) throw new Error(saved.error.message)
+  return { login }
 }
 
 export async function resetDriverPassword(driverId: string) {

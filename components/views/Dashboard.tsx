@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { formatDay, formatFullDay, longDate, monthKey, monthLabel, rupees, shiftMonth, todayISO } from '@/lib/format'
-import { daysInMonth, driverName, totalsFor, tripExpenseTotal, tripSavings, tripsInMonth, tripsOn } from '@/lib/model'
+import { daysInMonth, driverName, totalsFor, tripById, tripExpenseTotal, tripSavings, tripsInMonth, tripsOn } from '@/lib/model'
 import { useLedger } from '@/lib/store'
 import { Empty, PageHead } from '@/components/ui'
 
@@ -187,7 +187,7 @@ export function Dashboard({ onRecord }: { onRecord: () => void }) {
                 </thead>
                 <tbody>
                   {selectedExpenses.map((expense) => {
-                    const trip = ledger.trips.find((item) => item.id === expense.tripId)
+                    const trip = tripById(ledger, expense.tripId)
                     return (
                       <tr key={expense.id}>
                         <td>{trip ? formatDay(trip.date) : '—'}</td>
@@ -204,7 +204,7 @@ export function Dashboard({ onRecord }: { onRecord: () => void }) {
             </div>
             <div className="stack-list mobile-only">
               {selectedExpenses.map((expense) => {
-                const trip = ledger.trips.find((item) => item.id === expense.tripId)
+                const trip = tripById(ledger, expense.tripId)
                 return (
                   <article key={expense.id} className="stack-row static">
                     <div>

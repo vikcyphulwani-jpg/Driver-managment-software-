@@ -1,5 +1,5 @@
-const CACHE = 'mahadev-travels-v1'
-const PRECACHE = ['/', '/manifest.webmanifest', '/favicon.svg', '/apple-touch-icon.png', '/pwa-192.png', '/pwa-512.png']
+const CACHE = 'mahadev-travels-v2'
+const PRECACHE = ['/manifest.webmanifest', '/favicon.svg', '/apple-touch-icon.png', '/pwa-192.png', '/pwa-512.png']
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting()))
@@ -16,13 +16,27 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url)
   if (url.origin !== self.location.origin) return
 
+  const cacheable =
+    url.pathname.startsWith('/_next/static/') ||
+    PRECACHE.includes(url.pathname) ||
+    url.pathname.endsWith('.png') ||
+    url.pathname.endsWith('.svg') ||
+    url.pathname.endsWith('.ico')
+
+  if (!cacheable) return
+
   event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        const copy = response.clone()
-        void caches.open(CACHE).then((cache) => cache.put(event.request, copy))
-        return response
-      })
-      .catch(() => caches.match(event.request).then((cached) => cached || caches.match('/'))),
+    caches.match(event.request).then((cached) => {
+      const fetched = fetch(event.request)
+        .then((response) => {
+          if (response.ok) {
+            const copy = response.clone()
+            void caches.open(CACHE).then((cache) => cache.put(event.request, copy))
+          }
+          return response
+        })
+        .catch(() => cached)
+      return cached || fetched
+    }),
   )
 })

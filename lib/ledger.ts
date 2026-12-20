@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import { isExpenseCategory, seedLedger } from '@/lib/model'
 import { roundMoney } from '@/lib/money'
@@ -28,8 +29,7 @@ async function fetchAll<T>(
   return rows
 }
 
-export async function loadLedger(): Promise<Ledger> {
-  const supabase = createClient()
+export async function loadLedger(supabase: SupabaseClient = createClient()): Promise<Ledger> {
   const [drivers, trips, expenses] = await Promise.all([
     fetchAll((from, to) => supabase.from('drivers').select('id, name, contact_number, login').order('name').range(from, to)),
     fetchAll((from, to) =>
@@ -108,11 +108,14 @@ export async function saveExpense(expense: Expense) {
     amount: roundMoney(expense.amount),
     remarks: expense.remarks.trim(),
   }
-  const query = expense.id
-    ? supabase.from('expenses').update(payload).eq('id', expense.id)
-    : supabase.from('expenses').insert(payload)
-  const { error } = await query
+  if (expense.id) {
+    const { error } = await supabase.from('expenses').update(payload).eq('id', expense.id)
+    if (error) throw new Error(error.message)
+    return expense.id
+  }
+  const { data, error } = await supabase.from('expenses').insert(payload).select('id').single()
   if (error) throw new Error(error.message)
+  return asId(data.id)
 }
 
 export async function deleteExpense(id: string) {
