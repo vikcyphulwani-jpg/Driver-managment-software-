@@ -293,6 +293,24 @@ tbody tr.selected { background: var(--brass-soft); }
 .btn.secondary:hover { background: #efe8dc; }
 .btn.danger { background: transparent; color: var(--bad); border-color: #e3c6c1; }
 .btn.danger:hover { background: var(--bad-bg); }
+.btn.compact { min-height: 36px; padding: 6px 10px; }
+.confirm-card {
+  margin-top: 12px;
+  padding-bottom: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.confirm-card p { margin: 0; }
+.stack-main {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+}
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
 .overlay { position: fixed; inset: 0; z-index: 30; }
@@ -574,6 +592,7 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--ba
   .stat b { font-size: 28px; }
   .page-head { flex-direction: column; align-items: stretch; }
   .page-actions .btn { width: 100%; }
+  .confirm-card { flex-direction: column; align-items: stretch; }
   .month-bar, .filter-bar { flex-wrap: wrap; }
   .month-nav, .filter-actions { width: 100%; }
   .month-nav .btn, .filter-actions .btn { flex: 1; }

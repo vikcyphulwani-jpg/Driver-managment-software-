@@ -126,14 +126,14 @@ export async function removeDriverAccount(driverId: string) {
   const admin = createAdminClient()
   const driver = await admin.from('drivers').select('auth_user_id').eq('id', driverId).maybeSingle()
   if (driver.error) throw new Error(driver.error.message)
+  if (!driver.data) throw new Error('This driver is already removed.')
 
-  const trips = await admin.from('trips').select('id').eq('driver_id', driverId).limit(1)
+  const trips = await admin.from('trips').delete().eq('driver_id', driverId)
   if (trips.error) throw new Error(trips.error.message)
-  if ((trips.data ?? []).length > 0) throw new Error('This driver has trips, so the login stays.')
 
   const removed = await admin.from('drivers').delete().eq('id', driverId)
   if (removed.error) throw new Error(removed.error.message)
-  if (driver.data?.auth_user_id) {
+  if (driver.data.auth_user_id) {
     const deleted = await admin.auth.admin.deleteUser(driver.data.auth_user_id)
     if (deleted.error) throw new Error(deleted.error.message)
   }

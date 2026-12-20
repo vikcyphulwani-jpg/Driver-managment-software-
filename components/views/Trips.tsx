@@ -33,6 +33,8 @@ export function Trips({
     startNew && ready ? blankTrip(ledger.drivers[0]?.id ?? '', todayISO()) : null,
   )
   const [day, setDay] = useState('')
+  const [pendingDelete, setPendingDelete] = useState<Trip | null>(null)
+  const [deleteError, setDeleteError] = useState('')
   const trips = [...ledger.trips]
     .filter((trip) => !day || trip.date === day)
     .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))
@@ -49,6 +51,18 @@ export function Trips({
   function closeDraft() {
     setDraft(null)
     if (startNew) onCloseNew()
+  }
+
+  async function confirmRemove() {
+    if (!pendingDelete) return
+    setDeleteError('')
+    try {
+      await deleteTrip(pendingDelete.id)
+      setPendingDelete(null)
+      if (draft?.id === pendingDelete.id) closeDraft()
+    } catch (caught) {
+      setDeleteError(caught instanceof Error ? caught.message : 'Could not delete the trip.')
+    }
   }
 
   return (
@@ -73,6 +87,22 @@ export function Trips({
       </PageHead>
 
       {error ? <p className="form-error">{error}</p> : null}
+      {deleteError ? <p className="form-error">{deleteError}</p> : null}
+      {pendingDelete ? (
+        <div className="card confirm-card">
+          <p>
+            Delete the trip for {pendingDelete.guest} and all of its expenses?
+          </p>
+          <div className="filter-actions">
+            <button type="button" className="btn secondary" onClick={() => setPendingDelete(null)}>
+              Keep
+            </button>
+            <button type="button" className="btn danger" onClick={() => void confirmRemove()}>
+              Delete
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <section className="card filter-card">
         <div className="filter-bar">
@@ -134,6 +164,7 @@ export function Trips({
                   <th>Fare</th>
                   <th>Expenses</th>
                   {role === 'admin' ? <th>Savings</th> : null}
+                  <th> </th>
                 </tr>
               </thead>
               <tbody>
@@ -150,6 +181,11 @@ export function Trips({
                     <td>{rupees(trip.fare)}</td>
                     <td>{rupees(tripExpenseTotal(ledger, trip.id))}</td>
                     {role === 'admin' ? <td>{rupees(tripSavings(ledger, trip))}</td> : null}
+                    <td>
+                      <button type="button" className="btn danger compact" onClick={() => setPendingDelete(trip)}>
+                        Delete
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -157,21 +193,24 @@ export function Trips({
           </div>
           <div className="stack-list mobile-only">
             {trips.map((trip) => (
-              <button key={trip.id} type="button" className="stack-row" onClick={() => setDraft(trip)}>
-                <div>
+              <div key={trip.id} className="stack-row static">
+                <button type="button" className="stack-main" onClick={() => setDraft(trip)}>
                   <strong>{trip.guest}</strong>
                   <small>
                     {formatDay(trip.date)} · {driverName(ledger, trip.driverId)} · {trip.destination}
                   </small>
-                </div>
+                </button>
                 <div className="stack-money">
                   <b>{rupees(trip.fare)}</b>
                   <small>
                     Expenses {rupees(tripExpenseTotal(ledger, trip.id))}
                     {role === 'admin' ? ` · Savings ${rupees(tripSavings(ledger, trip))}` : ''}
                   </small>
+                  <button type="button" className="btn danger compact" onClick={() => setPendingDelete(trip)}>
+                    Delete
+                  </button>
                 </div>
-              </button>
+              </div>
             ))}
           </div>
           {role === 'admin' ? (
@@ -291,6 +330,7 @@ function TripForm({
   const [formError, setFormError] = useState('')
   const [saving, setSaving] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
   const [expenseDraft, setExpenseDraft] = useState<Expense | null>(null)
   const isNew = !trip.id
   const expenses = trip.id ? tripExpenses(ledger, trip.id) : []
@@ -334,6 +374,7 @@ function TripForm({
             </button>
           </div>
           {formError ? <p className="form-error">{formError}</p> : null}
+          {deleteError ? <p className="form-error">{deleteError}</p> : null}
           {lockDriver ? null : (
             <Field label="Driver" error={errors.driverId}>
               <select value={trip.driverId} onChange={(event) => patch({ driverId: event.target.value })}>
@@ -422,7 +463,13 @@ function TripForm({
               type="button"
               className="btn danger"
               onClick={() => {
-                void onDelete(trip.id).then(onClose)
+                setDeleteError('')
+                void onDelete(trip.id)
+                  .then(onClose)
+                  .catch((caught: unknown) => {
+                    setDeleteError(caught instanceof Error ? caught.message : 'Could not delete the trip.')
+                    setConfirmDelete(false)
+                  })
               }}
             >
               Delete

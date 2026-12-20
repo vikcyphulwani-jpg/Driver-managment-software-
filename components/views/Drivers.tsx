@@ -10,7 +10,20 @@ import { Drawer, Empty, Field, PageHead } from '@/components/ui'
 export function Drivers() {
   const { ledger, ready, error, saveDriver, deleteDriver } = useLedger()
   const [draft, setDraft] = useState<Driver | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<Driver | null>(null)
+  const [deleteError, setDeleteError] = useState('')
   const drivers = [...ledger.drivers].sort((a, b) => a.name.localeCompare(b.name))
+
+  async function confirmRemove() {
+    if (!pendingDelete) return
+    setDeleteError('')
+    try {
+      await deleteDriver(pendingDelete.id)
+      setPendingDelete(null)
+    } catch (caught) {
+      setDeleteError(caught instanceof Error ? caught.message : 'Could not delete the driver.')
+    }
+  }
 
   return (
     <div className="wrap">
@@ -25,6 +38,20 @@ export function Drivers() {
       </PageHead>
 
       {error ? <p className="form-error">{error}</p> : null}
+      {deleteError ? <p className="form-error">{deleteError}</p> : null}
+      {pendingDelete ? (
+        <div className="card confirm-card">
+          <p>Delete {pendingDelete.name}, their login, and all of their trips and expenses?</p>
+          <div className="filter-actions">
+            <button type="button" className="btn secondary" onClick={() => setPendingDelete(null)}>
+              Keep
+            </button>
+            <button type="button" className="btn danger" onClick={() => void confirmRemove()}>
+              Delete
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {!ready ? (
         <div className="card">
@@ -45,6 +72,7 @@ export function Drivers() {
                   <th>Contact</th>
                   <th>Login</th>
                   <th>Trips</th>
+                  <th> </th>
                 </tr>
               </thead>
               <tbody>
@@ -58,6 +86,11 @@ export function Drivers() {
                     <td>{driver.contactNumber}</td>
                     <td>{driver.login}</td>
                     <td>{ledger.trips.filter((trip) => trip.driverId === driver.id).length}</td>
+                    <td>
+                      <button type="button" className="btn danger compact" onClick={() => setPendingDelete(driver)}>
+                        Delete
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -67,14 +100,17 @@ export function Drivers() {
             {drivers.map((driver) => {
               const tripCount = ledger.trips.filter((trip) => trip.driverId === driver.id).length
               return (
-                <button key={driver.id} type="button" className="stack-row" onClick={() => setDraft(driver)}>
-                  <div>
+                <div key={driver.id} className="stack-row static">
+                  <button type="button" className="stack-main" onClick={() => setDraft(driver)}>
                     <strong>{driver.name}</strong>
                     <small>
                       {driver.login} · {driver.contactNumber} · {tripCount} {tripCount === 1 ? 'trip' : 'trips'}
                     </small>
-                  </div>
-                </button>
+                  </button>
+                  <button type="button" className="btn danger compact" onClick={() => setPendingDelete(driver)}>
+                    Delete
+                  </button>
+                </div>
               )
             })}
           </div>
@@ -111,6 +147,7 @@ function DriverForm({
   const [formError, setFormError] = useState('')
   const [saving, setSaving] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
   const [credentials, setCredentials] = useState<{ login: string; password: string } | null>(null)
   const isNew = !driver.id
   const tripCount = ledger.trips.filter((trip) => trip.driverId === driver.id).length
@@ -162,6 +199,7 @@ function DriverForm({
             </button>
           </div>
           {formError ? <p className="form-error">{formError}</p> : null}
+          {deleteError ? <p className="form-error">{deleteError}</p> : null}
           {credentials ? (
             <div className="credentials">
               <p>Tell the driver to sign in with their name and contact number. They stay signed in until they tap Logout.</p>
@@ -210,7 +248,10 @@ function DriverForm({
           </div>
         ) : confirmDelete ? (
           <div className="drawer-foot confirm">
-            <p>Remove {driver.name || 'this driver'} and their login?</p>
+            <p>
+              Remove {driver.name || 'this driver'}, their login
+              {tripCount > 0 ? `, and ${tripCount} ${tripCount === 1 ? 'trip' : 'trips'}` : ''}?
+            </p>
             <button type="button" className="btn secondary" onClick={() => setConfirmDelete(false)}>
               Keep
             </button>
@@ -218,7 +259,13 @@ function DriverForm({
               type="button"
               className="btn danger"
               onClick={() => {
-                void onDelete(driver.id).then(onClose)
+                setDeleteError('')
+                void onDelete(driver.id)
+                  .then(onClose)
+                  .catch((caught: unknown) => {
+                    setDeleteError(caught instanceof Error ? caught.message : 'Could not delete the driver.')
+                    setConfirmDelete(false)
+                  })
               }}
             >
               Delete
@@ -233,11 +280,9 @@ function DriverForm({
                 <button type="button" className="btn secondary" onClick={() => void onReset()} disabled={saving}>
                   Reset password
                 </button>
-                {tripCount === 0 ? (
-                  <button type="button" className="btn danger" onClick={() => setConfirmDelete(true)}>
-                    Delete
-                  </button>
-                ) : null}
+                <button type="button" className="btn danger" onClick={() => setConfirmDelete(true)}>
+                  Delete
+                </button>
               </div>
             )}
             <div className="foot-right">
